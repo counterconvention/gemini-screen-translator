@@ -2,7 +2,7 @@
   "manifest_version": 3,
   "name": "Gemini Screen Translator",
   "version": "1.0.0",
-  "description": "Selecione qualquer área da tela no Firefox Desktop, capture a imagem e traduza instantaneamente com a API do Google Gemini. Zero telemetria e nenhuma coleta de dados do usuário.",
+  "description": "Selecione qualquer área da tela no Firefox Desktop, capture a imagem e traduza instantaneamente com a API do Google Gemini ou via Tradução de Imagem Nano In-Context. Zero telemetria e nenhuma coleta de dados do usuário.",
   "permissions": [
     "activeTab",
     "storage",
@@ -10,6 +10,10 @@
   ],
   "host_permissions": [
     "https://generativelanguage.googleapis.com/*",
+    "https://translate.googleapis.com/*",
+    "https://clients5.google.com/*",
+    "https://api.mymemory.translated.net/*",
+    "https://api.ocr.space/*",
     "<all_urls>"
   ],
   "background": {
@@ -37,6 +41,13 @@
         "mac": "Alt+Shift+Q"
       },
       "description": "Repetir tradução na última área memorizada"
+    },
+    "nano-image-translation": {
+      "suggested_key": {
+        "default": "Alt+Shift+Z",
+        "mac": "Alt+Shift+Z"
+      },
+      "description": "Tradução de Imagem Nano (In-Context via OCR gratuito e Canvas)"
     }
   },
   "action": {

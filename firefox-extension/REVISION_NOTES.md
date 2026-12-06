@@ -12,25 +12,28 @@
 **Gemini Screen Translator** allows users to select any region of a webpage on Firefox Desktop, capture an image snippet of that visual area, and obtain an instant AI-powered translation overlaid directly on top of the page.
 
 ### User Flow:
-1. **Activation:** The user triggers either `Alt+Shift+T` (free rectangle selection), `Alt+Shift+Q` (repeat translation on the last memorized coordinates), or clicks the extension toolbar action icon.
+1. **Activation:** The user triggers `Alt+Shift+T` (free rectangle selection), `Alt+Shift+Q` (repeat translation on the last memorized coordinates), `Alt+Shift+V` (In-Context Nano Image Translation with zero AI tokens), or clicks the extension toolbar action icon.
 2. **Screen Snippet Capture:** `browser.tabs.captureVisibleTab` is called to capture the active tab's visible viewport.
 3. **Local Cropping:** The user drags the mouse to select a rectangular area. When the mouse is released, the canvas crops the selected coordinates into an optimized in-memory image.
-4. **Direct API Call:** The cropped base64 image snippet is transmitted via `fetch` directly from `background.js` to the official Google Gemini REST endpoint (`https://generativelanguage.googleapis.com/v1beta/models/...`) with `gemini-3.5-flash-lite`.
-5. **Overlay Result:** The resulting translated text is sent back to `content.js` and rendered in a matte-black, strictly square, minimalist floating window with persistent positioning.
+4. **Translation Modes:**
+   - **Standard AI Mode (`Alt+Shift+T` / `Alt+Shift+Q`):** The cropped base64 image snippet is transmitted via `fetch` directly from `background.js` to the official Google Gemini REST endpoint (`https://generativelanguage.googleapis.com/v1beta/models/...`).
+   - **Optional Nano Text Mode (`popupNanoTextOnly`):** In the options, users can optionally configure the popup to translate text using the free Nano Banana engine (local text/OCR extraction + free Google Translate GTX) with 0 AI tokens, saving Gemini quota.
+   - **In-Context Nano Mode (`Alt+Shift+V`):** Performs local bounding-box text detection, translates text blocks via the free Google Translate endpoint (`https://translate.googleapis.com/translate_a/single?client=gtx...`) consuming 0 AI tokens, and reconstructs the image directly on an HTML5 Canvas with background color sampling and adapted typography.
+5. **Overlay Result:** The resulting translated text or reconstructed image is rendered in a matte-black, strictly square, minimalist floating window with persistent positioning.
 
 ---
 
 ## 2. API Key Requirement & Testing Instructions
 
-The extension requires a Google Gemini API key to query the translation model (`gemini-3.5-flash-lite` or `gemini-3.8-flash`).
+The extension uses a Google Gemini API key for AI Vision modes (`Alt+Shift+T` / `Alt+Shift+Q`), while the In-Context Nano mode (`Alt+Shift+V`) works immediately with zero AI tokens required.
 
 ### How to Test during Review:
 1. Open the extension Options page (`options.html` or through `about:debugging` -> This Firefox -> Gemini Screen Translator -> Options).
 2. Enter any valid Google AI Studio API key in the field. (A free personal API key can be obtained in 10 seconds with any Google account at https://aistudio.google.com/app/apikey).
-3. Click **"Testar Conexão"** (*Test Connection*) to verify API connectivity.
+3. Click **"Testar Conexão Gemini"** (*Test Connection*) to verify API connectivity.
 4. Open any webpage with foreign text (e.g., Japanese, English, French).
-5. Press `Alt+Shift+T`, drag a rectangle over the foreign text, and release.
-6. The minimalist floating window appears displaying the translated text.
+5. Press `Alt+Shift+T` (AI Vision translation) or `Alt+Shift+V` (In-Context Nano Image Translation), drag a rectangle over the foreign text, and release.
+6. The minimalist floating window appears displaying the translated text or the reconstructed translated image.
 7. Inspect the **"Logs de Auditoria"** (*Audit Logs*) section at the bottom of `options.html` to inspect real-time logs of outgoing requests (timestamps, model used, HTTP status code, and crop dimensions).
 
 ---
@@ -42,7 +45,7 @@ The extension requires a Google Gemini API key to query the translation model (`
 - **No Analytics / No Telemetry:** There are zero external trackers, no Google Analytics, no Sentry, no Mixpanel, and no remote telemetry scripts.
 - **No Remote Code:** 100% of the code executed is contained inside the extension bundle (`background.js`, `content.js`, `options.js`). No scripts are loaded from CDN or remote servers.
 - **Local Storage Only:** The user's API Key, preferred target language, selected model, and saved coordinates are stored strictly inside the browser using `browser.storage.local`.
-- **Ephemerality:** Screenshots are processed strictly in-memory (canvas) and transmitted solely to Google Gemini's REST API for translation. No screenshots or browsing history are ever saved or transmitted anywhere else.
+- **Ephemerality:** Screenshots are processed strictly in-memory (canvas) and transmitted solely to the translation API when explicitly triggered by the user. No screenshots or browsing history are ever saved or transmitted anywhere else.
 
 ---
 
@@ -67,6 +70,7 @@ All permissions declared in `manifest.json` are strictly minimized to what is fu
 | `storage` | Stores user configuration locally (`browser.storage.local`: API key, language preference, model selection, bubble position). |
 | `scripting` | Fallback mechanism to inject `content.js` and `content.css` into tabs opened before the extension was installed/reloaded. |
 | `host_permissions: https://generativelanguage.googleapis.com/*` | Required to send POST requests directly to Google Gemini's official REST API endpoint from `background.js` without CORS blocking. |
+| `host_permissions: https://translate.googleapis.com/*` | Required to translate extracted text blocks via Google Translate free endpoint during In-Context Image Translation (`Alt+Shift+V`) without consuming AI tokens. |
 | `content_scripts: <all_urls>` | Required so the user can select and translate text on any webpage they are reading. |
 | `browser_specific_settings.gecko.id` | Set to `gemini-screen-translator@firefox.local` for unique add-on identification on Firefox Desktop. |
 

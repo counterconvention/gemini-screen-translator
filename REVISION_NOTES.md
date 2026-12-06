@@ -12,11 +12,14 @@
 **Gemini Screen Translator** allows users to select any region of a webpage on Firefox Desktop, capture an image snippet of that visual area, and obtain an instant AI-powered translation overlaid directly on top of the page.
 
 ### User Flow:
-1. **Activation:** The user triggers either `Alt+Shift+T` (free rectangle selection), `Alt+Shift+Q` (repeat translation on the last memorized coordinates), or clicks the extension toolbar action icon.
+1. **Activation:** The user triggers `Alt+Shift+T` (free rectangle selection), `Alt+Shift+Q` (repeat translation on the last memorized coordinates), `Alt+Shift+V` (In-Context Nano Image Translation with zero AI tokens), or clicks the extension toolbar action icon.
 2. **Screen Snippet Capture:** `browser.tabs.captureVisibleTab` is called to capture the active tab's visible viewport.
 3. **Local Cropping:** The user drags the mouse to select a rectangular area. When the mouse is released, the canvas crops the selected coordinates into an optimized in-memory image.
-4. **Direct API Call:** The cropped base64 image snippet is transmitted via `fetch` directly from `background.js` to the official Google Gemini REST endpoint (`https://generativelanguage.googleapis.com/v1beta/models/...`) with `gemini-3.5-flash-lite`.
-5. **Overlay Result:** The resulting translated text is sent back to `content.js` and rendered in a matte-black, strictly square, minimalist floating window with persistent positioning.
+4. **Translation Modes:**
+   - **Standard AI Vision (`Alt+Shift+T` / `Alt+Shift+Q`):** The cropped base64 image snippet is transmitted via `fetch` directly from `background.js` to the official Google Gemini REST endpoint (`https://generativelanguage.googleapis.com/v1beta/models/...`).
+   - **Optional Nano Text Mode (`popupNanoTextOnly`):** Users can optionally configure the popup in Options to translate text using the free Nano Banana engine (local text/OCR extraction + free Google Translate GTX) with 0 AI tokens, saving Gemini API quota.
+   - **In-Context Nano Mode (`Alt+Shift+V`):** Performs local bounding-box text detection, translates text blocks via the free Google Translate endpoint consuming 0 AI tokens, and reconstructs the image directly on an HTML5 Canvas with background color sampling and adapted typography.
+5. **Overlay Result:** The resulting translated text or reconstructed image is rendered in a matte-black, strictly square, minimalist floating window with persistent positioning.
 
 ---
 

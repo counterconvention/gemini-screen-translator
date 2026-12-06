@@ -16,15 +16,23 @@ const SVG_ICON = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 96 96" wi
   <circle cx="53" cy="48" r="4" fill="#FF0040"/>
 </svg>`;
 
-const README_CONTENT = (version: string, id: string, freeKey: string, fixedKey: string) => `# Gemini Screen Translator (G.S.T) - Firefox Extension
+const README_CONTENT = (
+  version: string,
+  id: string,
+  freeKey: string,
+  fixedKey: string,
+  nanoKey: string,
+  textEngine: string
+) => `# Gemini Screen Translator (G.S.T) - Firefox Extension
 
 **Versão:** ${version}
 **ID:** \`${id}\`
-**Atalho Captura Livre:** \`${freeKey}\`
-**Atalho Área Fixa:** \`${fixedKey}\`
+**Atalho 1 (Captura Livre):** \`${freeKey}\`
+**Atalho 2 (Zona Fixa):** \`${fixedKey}\`
+**Atalho 3 (Tradução de Imagem Nano):** \`${nanoKey}\`
+**Motor Padrão (Captura Livre & Zona Fixa):** \`${textEngine === 'tesseract-google-free' ? 'Tesseract.js Local + Google Translate API Gratuito (0 Tokens)' : 'Gemini 3.5 Flash Lite'}\`
 
-Extensão desenvolvida em Vanilla JavaScript, HTML e CSS (Manifest V3) para Mozilla Firefox Desktop.
-Permite selecionar qualquer área visual da página web, recortar a imagem e traduzir com o Google Gemini 3.5 Flash Lite.
+Extensão desenvolvida em Vanilla JavaScript, HTML e CSS (Manifest V3) para Mozilla Firefox Desktop com estética Matte Black / Dark Minimalist e geometria estritamente estática.
 
 ---
 
@@ -38,12 +46,14 @@ Permite selecionar qualquer área visual da página web, recortar a imagem e tra
 
 ---
 
-## 2. Como Usar
+## 2. Motores e Modalidades de Uso
 
-- Pressione o atalho configurado: **\`${freeKey}\`** (Seleção livre) ou **\`${fixedKey}\`** (Área fixa).
-- Ou clique no ícone da extensão na barra de ferramentas.
-- Clique e arraste o mouse para recortar o texto.
-- A janela de tradução minimalista exibirá o texto traduzido diretamente.
+- **\`${freeKey}\` (Captura Livre) & \`${fixedKey}\` (Zona Fixa)**:
+  Nas Opções da extensão, você pode escolher entre:
+  1. **Gemini 3.5 Flash Lite**: Visão multimodal direta via payload JPEG compactado e cache LRU em memória.
+  2. **Tesseract.js / OCR + Google Translate Gratuito (0 Tokens)**: Extração OCR e tradução em lote único com cascata anti-429 (Google Batch POST → GTX → MyMemory).
+- **\`${nanoKey}\` (Tradução de Imagem Nano / In-Context)**:
+  OCR visual com escala 1:1, agrupamento de blocos, tradução em lote único e reconstrução no Canvas Topográfico por amostragem mediana perimetral. O pop-up minimalista utiliza botões quadrados simbólicos 20x20 (Alternar Original/Traduzida ao lado de Baixar PNG) sem deslocamento de layout.
 `;
 
 export async function downloadExtensionZip(options?: Partial<ExtensionConfig>): Promise<void> {
@@ -52,10 +62,11 @@ export async function downloadExtensionZip(options?: Partial<ExtensionConfig>): 
   const targetId = (options?.extensionId || currentConfig.extensionId).trim() || 'gemini-screen-translator@firefox.local';
   const targetShortcutFree = (options?.shortcutFree || currentConfig.shortcutFree).trim() || 'Alt+Shift+T';
   const targetShortcutFixed = (options?.shortcutFixed || currentConfig.shortcutFixed).trim() || 'Alt+Shift+Q';
+  const targetShortcutNano = (options?.shortcutNano || currentConfig.shortcutNano).trim() || 'Alt+Shift+Z';
+  const targetTextEngine = options?.textEngine || currentConfig.textEngine || 'gemini-3.5-flash-lite';
 
   const zip = new JSZip();
 
-  // Add all core extension files with dynamically updated version, ID, and shortcuts in manifest.json
   for (const file of EXTENSION_FILES) {
     let content = file.content;
     if (file.name === 'manifest.json') {
@@ -78,6 +89,12 @@ export async function downloadExtensionZip(options?: Partial<ExtensionConfig>): 
               mac: targetShortcutFixed,
             };
           }
+          if (manifestObj.commands['nano-image-translation']) {
+            manifestObj.commands['nano-image-translation'].suggested_key = {
+              default: targetShortcutNano,
+              mac: targetShortcutNano,
+            };
+          }
         }
         content = JSON.stringify(manifestObj, null, 2);
       } catch (_e) {}
@@ -85,12 +102,9 @@ export async function downloadExtensionZip(options?: Partial<ExtensionConfig>): 
     zip.file(file.path, content);
   }
 
-  // Add icons folder with official G.S.T Cyborg Robot icon
   const iconsFolder = zip.folder('icons');
   if (iconsFolder) {
     iconsFolder.file('icon.svg', SVG_ICON);
-
-    // Add all icon resolutions: 16, 32, 48, 96, 128
     iconsFolder.file('icon-16.png', BASE64_ICON_16, { base64: true });
     iconsFolder.file('icon-32.png', BASE64_ICON_32, { base64: true });
     iconsFolder.file('icon-48.png', BASE64_ICON_48, { base64: true });
@@ -98,8 +112,10 @@ export async function downloadExtensionZip(options?: Partial<ExtensionConfig>): 
     iconsFolder.file('icon-128.png', BASE64_ICON_128, { base64: true });
   }
 
-  // Add README customized with version, id and shortcuts
-  zip.file('README.md', README_CONTENT(targetVersion, targetId, targetShortcutFree, targetShortcutFixed));
+  zip.file(
+    'README.md',
+    README_CONTENT(targetVersion, targetId, targetShortcutFree, targetShortcutFixed, targetShortcutNano, targetTextEngine)
+  );
 
   const blob = await zip.generateAsync({ type: 'blob' });
   const url = URL.createObjectURL(blob);
